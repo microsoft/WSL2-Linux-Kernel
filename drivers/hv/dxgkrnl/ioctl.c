@@ -291,7 +291,14 @@ dxgkp_enum_adapters(struct dxgprocess *process,
 		if (entry->compute_only && !filter.include_compute_only)
 			continue;
 		if (dxgadapter_acquire_lock_shared(entry) == 0) {
-			struct d3dkmt_adapterinfo *inf = &info[adapter_count];
+			struct d3dkmt_adapterinfo *inf;
+
+			if (adapter_count >= adapter_count_max) {
+				dxgadapter_release_lock_shared(entry);
+				ret = -EOVERFLOW;
+				break;
+			}
+			inf = &info[adapter_count];
 
 			ret = dxgprocess_open_adapter(process, entry,
 						      &inf->adapter_handle);
@@ -313,20 +320,17 @@ dxgkp_enum_adapters(struct dxgprocess *process,
 	dxgglobal_release_process_adapter_lock();
 	dxgglobal_release_adapter_list_lock(DXGLOCK_SHARED);
 
-	if (adapter_count > adapter_count_max) {
-		struct ntstatus status;
-
-		status.v = STATUS_BUFFER_TOO_SMALL;
-		ret = ntstatus2int(status);
+	if (ret == -EOVERFLOW) {
 		DXG_TRACE("Too many adapters");
-		ret = copy_to_user(adapter_count_out,
-				   &dxgglobal->num_adapters, sizeof(u32));
-		if (ret) {
+		if (copy_to_user(adapter_count_out,
+				 &dxgglobal->num_adapters, sizeof(u32))) {
 			DXG_ERR("copy_to_user failed");
 			ret = -EFAULT;
 		}
 		goto cleanup;
 	}
+	if (ret < 0)
+		goto cleanup;
 
 	ret = copy_to_user(adapter_count_out, &adapter_count,
 			   sizeof(adapter_count));
