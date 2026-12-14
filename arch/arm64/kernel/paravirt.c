@@ -22,7 +22,10 @@
 
 #include <asm/paravirt.h>
 #include <asm/pvclock-abi.h>
+#include <asm/qspinlock.h>
 #include <asm/smp_plat.h>
+
+DEFINE_STATIC_KEY_FALSE(virt_spin_lock_key);
 
 struct static_key paravirt_steal_enabled;
 struct static_key paravirt_steal_rq_enabled;
