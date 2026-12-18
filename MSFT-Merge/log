@@ -1,11 +1,11 @@
 Name                                               SHA1
 ----                                               ----
-config/wsl-6.18                                    8b4baadf54aae319cc68e4dddca0fb34fa9b926e
+config/wsl-6.18                                    e033a5c512ef5bd851fe022da31610235f91523e
 fix/arm64-unfair-spinlock/6.18                     08770f5bdc16fba8d7170f1fc4424dfa369c9352
 feature/arm64-hyperv-hypercall-interface/6.18      712c88941ba7cfd3c9eec3a58eef4c231226d66f
 feature/arm64-hyperv-synthetic-clocks-timers/6.18  c84fb6f117b68273892c33c03a43aa066eff5c02
 feature/wsl-module-script/6.18                     47e8ac3a132dfb2d21b4af31faac6ba2c41df4a5
-feature/dxgkrnl/6.18                               5cf9490c151001504dc61136137469d9ba4a69e1
+feature/dxgkrnl/6.18                               24b92fbabdb577407272b1284717fd4b26645415
 feature/swiotlb-pool/6.18                          81447f0ea11088db51330ecf643e2d51ce38c7c5
 product/wsl/readme/6.18                            e604b41096870c79a9d7b1b12be05a1701cd820e
 product/wsl/security/6.18                          20778f3fd73f259549f66a8bea0227dbdfe3e170

@@ -21,7 +21,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 
-#include "../kselftest_harness.h"
+#include "kselftest_harness.h"
 
 #define TLS_PAYLOAD_MAX_LEN 16384
 #define SOL_TLS 282
@@ -2557,6 +2557,9 @@ TEST_F(zero_len, test)
 	unsigned char buf[128];
 	int rec_off;
 	int i;
+
+	if (self->notls)
+		SKIP(return, "no TLS support");
 
 	for (i = 0; i < 4 && variant->recs[i]; i++)
 		EXPECT_EQ(send(self->fd, variant->recs[i]->cipher_data,

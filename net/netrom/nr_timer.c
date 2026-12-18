@@ -133,14 +133,7 @@ static void nr_heartbeat_expiry(struct timer_list *t)
 		/*
 		 * Check for the state of the receive buffer.
 		 */
-		if (atomic_read(&sk->sk_rmem_alloc) < (sk->sk_rcvbuf / 2) &&
-		    (nr->condition & NR_COND_OWN_RX_BUSY)) {
-			nr->condition &= ~NR_COND_OWN_RX_BUSY;
-			nr->condition &= ~NR_COND_ACK_PENDING;
-			nr->vl         = nr->vr;
-			nr_write_internal(sk, NR_INFOACK);
-			break;
-		}
+		nr_check_rx_busy(sk);
 		break;
 	}
 
@@ -171,6 +164,8 @@ static void nr_t4timer_expiry(struct timer_list *t)
 
 	bh_lock_sock(sk);
 	nr_sk(sk)->condition &= ~NR_COND_PEER_RX_BUSY;
+	/* the peer is assumed ready again: send what was held back */
+	nr_kick(sk);
 	bh_unlock_sock(sk);
 	sock_put(sk);
 }
@@ -238,6 +233,8 @@ static void nr_t1timer_expiry(struct timer_list *t)
 		} else {
 			nr->n2count++;
 			nr_requeue_frames(sk);
+			/* nothing else sends them if the peer stays silent */
+			nr_kick(sk);
 		}
 		break;
 	}

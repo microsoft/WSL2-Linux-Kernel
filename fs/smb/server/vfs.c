@@ -82,11 +82,12 @@ static int ksmbd_vfs_path_lookup(struct ksmbd_share_config *share_conf,
 		if (do_lock)
 			return -EINVAL;
 
-		pathname = share_conf->path;
-		root_share_path = NULL;
-	} else {
-		flags |= LOOKUP_BENEATH;
+		*path = share_conf->vfs_path;
+		path_get(path);
+		return 0;
 	}
+
+	flags |= LOOKUP_BENEATH;
 
 	filename = getname_kernel(pathname);
 	if (IS_ERR(filename))
@@ -391,6 +392,10 @@ int ksmbd_vfs_read(struct ksmbd_work *work, struct ksmbd_file *fp, size_t count,
 
 	if (ksmbd_stream_fd(fp))
 		return ksmbd_vfs_stream_read(fp, rbuf, pos, count);
+
+	/* The access granted on open can include FILE_EXECUTE for a write-only file */
+	if (!(filp->f_mode & FMODE_READ))
+		return -EACCES;
 
 	if (!work->tcon->posix_extensions) {
 		int ret;

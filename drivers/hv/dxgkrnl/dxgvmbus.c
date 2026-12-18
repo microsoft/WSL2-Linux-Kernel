@@ -382,7 +382,6 @@ static void process_completion_packet(struct dxgvmbuschannel *channel,
 			break;
 		}
 	}
-	spin_unlock_irqrestore(&channel->packet_list_mutex, flags);
 	if (packet) {
 		if (packet->buffer_length) {
 			if (packet_length < packet->buffer_length) {
@@ -396,9 +395,10 @@ static void process_completion_packet(struct dxgvmbuschannel *channel,
 			}
 		}
 		complete(&packet->wait);
-	} else {
-		DXG_ERR("did not find packet to complete");
 	}
+	spin_unlock_irqrestore(&channel->packet_list_mutex, flags);
+	if (!packet)
+		DXG_ERR("did not find packet to complete");
 }
 
 /* Receive callback for messages from the host */
@@ -494,9 +494,18 @@ int dxgvmb_send_sync_msg(struct dxgvmbuschannel *channel,
 	if (ret) {
 		DXG_ERR("wait_for_completion failed: %x", ret);
 		spin_lock_irq(&channel->packet_list_mutex);
-		if (!packet->completed)
+		if (!packet->completed) {
 			list_del(&packet->packet_list_entry);
+			spin_unlock_irq(&channel->packet_list_mutex);
+			goto cleanup;
+		}
 		spin_unlock_irq(&channel->packet_list_mutex);
+		/*
+		 * The completion callback already claimed this packet.
+		 * Wait for it to finish before freeing the packet.
+		 */
+		wait_for_completion(&packet->wait);
+		ret = packet->status;
 		goto cleanup;
 	}
 	DXG_TRACE("completion done: %llu %x",
